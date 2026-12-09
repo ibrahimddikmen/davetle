@@ -1,6 +1,7 @@
 import Link from "next/link";
 import RsvpForm from "@/components/RsvpForm";
 import { getTemplateDisplayInfo } from "./helpers";
+import MobileOpeningIntro from "./motion/MobileOpeningIntro";
 import ScrollReveal from "./motion/ScrollReveal";
 import ScrollStage from "./motion/ScrollStage";
 import type { InvitationTemplateProps } from "./types";
@@ -17,7 +18,13 @@ export default function ModernMinimalTemplate({
       progressBarColor="#18181B"
       className="min-h-screen bg-zinc-100 px-3 py-6 text-zinc-900 sm:px-6 sm:py-10"
     >
-      <main className="mx-auto w-full max-w-md overflow-hidden rounded-3xl border border-zinc-200 bg-white px-6 py-9 shadow-sm sm:px-8 sm:py-11">
+      <MobileOpeningIntro
+        theme="minimal"
+        eventLabel={eventLabel}
+        names={invitation.names}
+      />
+
+      <main className="animate-mobile-card-enter mx-auto w-full max-w-md overflow-hidden rounded-3xl border border-zinc-200 bg-white px-6 py-9 shadow-sm sm:px-8 sm:py-11">
         <ScrollReveal variant="soft">
           <div className="flex items-center justify-between border-b border-zinc-200 pb-4">
             <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-zinc-500">

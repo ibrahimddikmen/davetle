@@ -2,6 +2,7 @@ import Link from "next/link";
 import RsvpForm from "@/components/RsvpForm";
 import { getTemplateDisplayInfo } from "./helpers";
 import AmbientEffects, { InteractiveEmblem } from "./motion/AmbientEffects";
+import MobileOpeningIntro from "./motion/MobileOpeningIntro";
 import ScrollReveal from "./motion/ScrollReveal";
 import ScrollStage from "./motion/ScrollStage";
 import type { InvitationTemplateProps } from "./types";
@@ -41,8 +42,13 @@ export default function ClassicGoldWeddingTemplate({
       className="min-h-screen bg-[#F5EFE2] px-3 py-6 text-[#3D2E14] sm:px-6 sm:py-10"
     >
       <AmbientEffects type="shimmer" color="#C9A24D" />
+      <MobileOpeningIntro
+        theme="gold"
+        eventLabel={`${eventLabel} Davetiyesi`}
+        names={invitation.names}
+      />
 
-      <main className="relative z-20 mx-auto w-full max-w-md overflow-hidden rounded-[28px] border border-[#D8BE82]/70 bg-[#FAF6EE] p-3 shadow-[0_20px_60px_-20px_rgba(110,82,25,0.28)]">
+      <main className="animate-mobile-card-enter relative z-20 mx-auto w-full max-w-md overflow-hidden rounded-[28px] border border-[#D8BE82]/70 bg-[#FAF6EE] p-3 shadow-[0_20px_60px_-20px_rgba(110,82,25,0.28)]">
         <div className="rounded-[22px] border border-[#D8BE82]/55 bg-gradient-to-b from-[#FFFDF9] via-[#FAF6EE] to-[#F7EFE0] px-5 py-8 sm:px-7 sm:py-10">
           <ScrollReveal variant="soft">
             <div className="text-center">
