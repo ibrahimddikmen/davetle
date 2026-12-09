@@ -1,0 +1,132 @@
+import BotanicalEngagementTemplate from "./BotanicalEngagementTemplate";
+import ButterflyGardenTemplate from "./ButterflyGardenTemplate";
+import ChampagneShimmerTemplate from "./ChampagneShimmerTemplate";
+import ClassicGoldWeddingTemplate from "./ClassicGoldWeddingTemplate";
+import EnvelopeOpeningTemplate from "./EnvelopeOpeningTemplate";
+import HennaRoyalBordoTemplate from "./HennaRoyalBordoTemplate";
+import ModernMinimalTemplate from "./ModernMinimalTemplate";
+import StarryNightTemplate from "./StarryNightTemplate";
+import type { InvitationData, TemplateId } from "@/types/invitation";
+
+export interface TemplateMetadata {
+  id: TemplateId;
+  name: string;
+  description: string;
+  tier: "Giriş" | "Premium";
+  effectTag: string;
+  swatchColor: string;
+  demoSlug: string;
+}
+
+export const TEMPLATE_OPTIONS: TemplateMetadata[] = [
+  {
+    id: "envelope-opening",
+    name: "Zarf Açılışı",
+    description:
+      "Koyu lacivert ve altın mühürlü zarf kaydırdıkça açılır, içinden davetiye çıkar.",
+    tier: "Premium",
+    effectTag: "Zarf & Geri Sayım",
+    swatchColor: "#0F1C3F",
+    demoSlug: "hakan-ve-leyla",
+  },
+  {
+    id: "butterfly-garden",
+    name: "Zarif Kelebekli İnci",
+    description:
+      "Sayfayı kaydırdıkça süzülen zarif kelebekler ve inci pembesi tonlar.",
+    tier: "Premium",
+    effectTag: "Kelebekli",
+    swatchColor: "#C58C7E",
+    demoSlug: "ayla-ve-deniz",
+  },
+  {
+    id: "champagne-shimmer",
+    name: "Simli Şampanya Işıltısı",
+    description:
+      "Işık geçişli kart yüzeyi ve kaydırmaya duyarlı altın sim parıltıları.",
+    tier: "Premium",
+    effectTag: "Simli",
+    swatchColor: "#C39F59",
+    demoSlug: "melis-ve-burak",
+  },
+  {
+    id: "starry-night",
+    name: "Yıldızlı Gece",
+    description:
+      "Gece mavisi gökyüzünde parlayan yıldızlar ve kaydırmayla dönen hilal.",
+    tier: "Premium",
+    effectTag: "Yıldızlı",
+    swatchColor: "#162146",
+    demoSlug: "naz-ve-kaan",
+  },
+  {
+    id: "classic-gold-wedding",
+    name: "Klasik Altın Düğün",
+    description:
+      "Fildişi zemin üzerinde zarif altın detaylar ve hafif sim ışıltısı.",
+    tier: "Giriş",
+    effectTag: "Altın Işıltılı",
+    swatchColor: "#C9A24D",
+    demoSlug: "elif-ve-kerem",
+  },
+  {
+    id: "botanical-engagement",
+    name: "Botanik Nişan & Kır Düğünü",
+    description:
+      "Adaçayı yeşili tonlar ve kaydırmayla süzülen zarif yapraklar.",
+    tier: "Premium",
+    effectTag: "Yapraklı",
+    swatchColor: "#4D6E52",
+    demoSlug: "zeynep-ve-emre",
+  },
+  {
+    id: "henna-royal-bordo",
+    name: "Kına & Geleneksel Bordo",
+    description:
+      "Asil bordo ve altın uyumuyla ışıldayan geleneksel tasarım.",
+    tier: "Premium",
+    effectTag: "Altın Simli",
+    swatchColor: "#5E1426",
+    demoSlug: "merve-kinasi",
+  },
+  {
+    id: "modern-minimal",
+    name: "Modern Sade",
+    description:
+      "Net çizgiler, sade tipografi ve akıcı kaydırma geçişleri.",
+    tier: "Giriş",
+    effectTag: "Minimal",
+    swatchColor: "#27272A",
+    demoSlug: "selin-ve-can",
+  },
+];
+
+/**
+ * Yeni bir şablon bileşeni eklendiğinde yukarıdaki TEMPLATE_OPTIONS listesine
+ * ve aşağıdaki switch bloğuna eklemeniz yeterlidir.
+ */
+export function InvitationRenderer({
+  invitation,
+}: {
+  invitation: InvitationData;
+}) {
+  switch (invitation.templateId) {
+    case "envelope-opening":
+      return <EnvelopeOpeningTemplate invitation={invitation} />;
+    case "butterfly-garden":
+      return <ButterflyGardenTemplate invitation={invitation} />;
+    case "champagne-shimmer":
+      return <ChampagneShimmerTemplate invitation={invitation} />;
+    case "starry-night":
+      return <StarryNightTemplate invitation={invitation} />;
+    case "modern-minimal":
+      return <ModernMinimalTemplate invitation={invitation} />;
+    case "botanical-engagement":
+      return <BotanicalEngagementTemplate invitation={invitation} />;
+    case "henna-royal-bordo":
+      return <HennaRoyalBordoTemplate invitation={invitation} />;
+    case "classic-gold-wedding":
+    default:
+      return <ClassicGoldWeddingTemplate invitation={invitation} />;
+  }
+}
