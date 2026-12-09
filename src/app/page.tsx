@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BrandLogo } from "@/components/BrandLogo";
 import { TEMPLATE_OPTIONS } from "@/components/templates";
 import { DEFAULT_DEMO_SLUG } from "@/lib/mock-invitations";
 
@@ -40,15 +41,8 @@ export default function HomePage() {
     <div className="flex min-h-screen flex-col bg-[#FCFBF7] text-[#231F1A]">
       {/* Üst Menü */}
       <header className="border-b border-[#EDE4D3] bg-[#FCFBF7]/90 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4 sm:px-6">
-          <Link href="/" className="flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#9A7422] font-serif text-lg font-bold text-white">
-              D
-            </span>
-            <span className="font-serif text-2xl font-semibold tracking-tight text-[#2D2212]">
-              davetle<span className="text-[#9A7422]">.tr</span>
-            </span>
-          </Link>
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-2.5 sm:px-6">
+          <BrandLogo />
 
           <nav className="flex items-center gap-3 sm:gap-5">
             <Link
