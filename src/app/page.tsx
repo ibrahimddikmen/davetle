@@ -40,8 +40,8 @@ export default function HomePage() {
   return (
     <div className="flex min-h-screen flex-col bg-[#FCFBF7] text-[#231F1A]">
       {/* Üst Menü */}
-      <header className="border-b border-[#EDE4D3] bg-[#FCFBF7]/90 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-2.5 sm:px-6">
+      <header className="sticky top-0 z-30 border-b border-[#EDE4D3] bg-[#FCFBF7]/90 backdrop-blur-md">
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3 sm:px-6">
           <BrandLogo />
 
           <nav className="flex items-center gap-3 sm:gap-5">
@@ -228,8 +228,11 @@ export default function HomePage() {
       </main>
 
       {/* Alt Bilgi */}
-      <footer className="border-t border-[#EDE4D3] py-6 text-center text-xs text-[#7D705D]">
-        <p>© 2026 Davetle (davetle.tr) — Tüm hakları saklıdır.</p>
+      <footer className="border-t border-[#EDE4D3] py-8 text-center text-xs text-[#7D705D]">
+        <div className="mx-auto flex max-w-5xl flex-col items-center gap-3 px-4">
+          <BrandLogo size="footer" />
+          <p>© 2026 Davetle (davetle.tr) — Tüm hakları saklıdır.</p>
+        </div>
       </footer>
     </div>
   );

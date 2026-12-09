@@ -5,6 +5,9 @@ export const metadata: Metadata = {
   title: "Davetle — Dijital Davetiye Platformu | davetle.tr",
   description:
     "Özel günleriniz için dakikalar içinde şık, mobil uyumlu dijital davetiyeler hazırlayın ve katılım yanıtlarını kolayca toplayın.",
+  icons: {
+    icon: "/logo.png",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
