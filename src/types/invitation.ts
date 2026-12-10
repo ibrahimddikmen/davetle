@@ -36,6 +36,29 @@ export interface RsvpSubmission {
   guestCount: number;
   note: string;
   submittedAt: string;
+  kvkkAccepted?: boolean;
+}
+
+export interface PanelRsvpItem {
+  id: string;
+  guestName: string;
+  attending: boolean;
+  guestCount: number;
+  note: string;
+  submittedAt: string;
+}
+
+export interface PanelSummary {
+  attendingCount: number;
+  decliningCount: number;
+  pendingCount?: number;
+  totalGuests: number;
+}
+
+export interface PanelData {
+  invitation: InvitationData;
+  rsvps: PanelRsvpItem[];
+  summary: PanelSummary;
 }
 
 export const EVENT_TYPE_LABELS: Record<EventType, string> = {

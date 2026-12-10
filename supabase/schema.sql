@@ -1,138 +1,89 @@
--- Davetle (davetle.tr) Supabase Veritabanı Şeması
--- Bu kodların tamamını kopyalayıp Supabase -> SQL Editor bölümünde çalıştırın.
+-- Davetle.tr Veritabanı Şeması ve RLS Kuralları
+-- Bu dosyayı Supabase Dashboard -> SQL Editor üzerinden çalıştırın.
 
 -- 1. Davetiyeler Tablosu
-create table if not exists public.invitations (
-  id uuid primary key default gen_random_uuid(),
-  slug text not null unique,
-  event_type text not null,
-  template_id text not null default 'classic-gold-wedding',
-  names text not null,
-  event_date text not null,
-  event_time text not null,
-  venue_name text not null,
-  maps_url text not null default '',
-  message text not null,
-  created_at timestamptz not null default now()
+CREATE TABLE IF NOT EXISTS public.invitations (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  slug TEXT NOT NULL UNIQUE,
+  event_type TEXT NOT NULL,
+  template_id TEXT NOT NULL,
+  names TEXT NOT NULL,
+  event_date TEXT NOT NULL,
+  event_time TEXT NOT NULL,
+  venue_name TEXT NOT NULL,
+  maps_url TEXT NOT NULL DEFAULT '',
+  message TEXT NOT NULL,
+  admin_key_hash TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
--- 2. Katılım Yanıtları (LCV / RSVP) Tablosu
-create table if not exists public.rsvps (
-  id uuid primary key default gen_random_uuid(),
-  invitation_slug text not null references public.invitations(slug) on delete cascade,
-  guest_name text not null,
-  attending boolean not null,
-  guest_count integer not null default 1,
-  note text not null default '',
-  created_at timestamptz not null default now()
+-- Mevcut tabloya sonradan ekleniyorsa admin_key_hash kolonunu ekle
+ALTER TABLE public.invitations
+  ADD COLUMN IF NOT EXISTS admin_key_hash TEXT;
+
+CREATE INDEX IF NOT EXISTS idx_invitations_slug
+  ON public.invitations (slug);
+
+CREATE INDEX IF NOT EXISTS idx_invitations_admin_key_hash
+  ON public.invitations (admin_key_hash);
+
+-- 2. Misafir Katılım Yanıtları (RSVP) Tablosu
+CREATE TABLE IF NOT EXISTS public.rsvps (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  invitation_slug TEXT NOT NULL REFERENCES public.invitations(slug) ON DELETE CASCADE,
+  guest_name TEXT NOT NULL,
+  attending BOOLEAN NOT NULL,
+  guest_count INTEGER NOT NULL DEFAULT 1,
+  note TEXT NOT NULL DEFAULT '',
+  kvkk_accepted BOOLEAN NOT NULL DEFAULT true,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-create index if not exists idx_rsvps_invitation_slug
-  on public.rsvps (invitation_slug);
+-- Mevcut tabloya sonradan ekleniyorsa kvkk_accepted kolonunu ekle
+ALTER TABLE public.rsvps
+  ADD COLUMN IF NOT EXISTS kvkk_accepted BOOLEAN NOT NULL DEFAULT true;
 
--- 3. Şema ve Tablo Erişim Yetkileri (Yeni Supabase projeleri için gerekli)
-grant usage on schema public to anon, authenticated;
-grant select, insert on table public.invitations to anon, authenticated;
-grant insert on table public.rsvps to anon, authenticated;
+CREATE INDEX IF NOT EXISTS idx_rsvps_invitation_slug
+  ON public.rsvps (invitation_slug, created_at DESC);
 
--- 4. Güvenlik Kuralları (Row Level Security)
-alter table public.invitations enable row level security;
-alter table public.rsvps enable row level security;
+-- 3. Row Level Security (RLS) Ayarları
+ALTER TABLE public.invitations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.rsvps ENABLE ROW LEVEL SECURITY;
 
--- Herkes davetiyeleri görüntüleyebilir
-drop policy if exists "Davetiyeler herkese acik okunabilir" on public.invitations;
-create policy "Davetiyeler herkese acik okunabilir"
-  on public.invitations
-  for select
-  to anon, authenticated
-  using (true);
+-- Eski politikalar varsa temizle (idempotent çalıştırma için)
+DROP POLICY IF EXISTS "Public can read invitations" ON public.invitations;
+DROP POLICY IF EXISTS "Anyone can create invitations" ON public.invitations;
+DROP POLICY IF EXISTS "Anon can insert rsvps" ON public.rsvps;
 
--- Şimdilik üyeliksiz davetiye oluşturmaya izin ver (üyelik eklenince güncellenecek)
-drop policy if exists "Davetiye olusturma herkese acik" on public.invitations;
-create policy "Davetiye olusturma herkese acik"
-  on public.invitations
-  for insert
-  to anon, authenticated
-  with check (true);
+-- invitations: Herkes davetiyeyi slug üzerinden okuyabilir ve yeni davetiye oluşturabilir.
+-- Güncelleme ve silme anonim kullanıcılara kapalıdır.
+CREATE POLICY "Public can read invitations"
+  ON public.invitations
+  FOR SELECT
+  TO anon, authenticated
+  USING (true);
 
--- Davetliler giriş yapmadan katılım yanıtı gönderebilir
--- (Güvenlik için yanıtları herkese açık okuma kapalı tutulur)
-drop policy if exists "Katilim yaniti gonderme herkese acik" on public.rsvps;
-create policy "Katilim yaniti gonderme herkese acik"
-  on public.rsvps
-  for insert
-  to anon, authenticated
-  with check (true);
+CREATE POLICY "Anyone can create invitations"
+  ON public.invitations
+  FOR INSERT
+  TO anon, authenticated
+  WITH CHECK (
+    char_length(slug) >= 2
+    AND char_length(names) >= 1
+  );
 
--- 5. Başlangıç Örnek Davetiyeleri
-insert into public.invitations (
-  slug, event_type, template_id, names, event_date, event_time, venue_name, maps_url, message
-)
-values
-  (
-    'hakan-ve-leyla',
-    'dugun',
-    'envelope-opening',
-    'Hakan & Leyla',
-    '2027-07-24',
-    '19:30',
-    'Çırağan Sarayı Bahçesi, Beşiktaş / İstanbul',
-    'https://maps.google.com/?q=Ciragan+Palace+Besiktas+Istanbul',
-    'Bir ömür boyu sürecek ortak yolculuğumuzun başlangıcında, siz değerli sevdiklerimizi aramızda görmekten büyük onur duyarız.'
-  ),
-  (
-    'ayla-ve-deniz',
-    'dugun',
-    'butterfly-garden',
-    'Ayla & Deniz',
-    '2026-06-20',
-    '19:30',
-    'Fenerbahçe Körfez Bahçesi, Kadıköy / İstanbul',
-    'https://maps.google.com/?q=Fenerbahce+Kadikoy+Istanbul',
-    'Bahar rüzgarıyla başlayan hikayemizi ömür boyu sürecek bir mutluluğa dönüştürürken sizleri de aramızda görmekten mutluluk duyarız.'
-  ),
-  (
-    'melis-ve-burak',
-    'dugun',
-    'champagne-shimmer',
-    'Melis & Burak',
-    '2026-07-18',
-    '20:00',
-    'Bosphorus Terrace Salon, Beşiktaş / İstanbul',
-    'https://maps.google.com/?q=Besiktas+Istanbul',
-    'Işıltılı bir yaz akşamında, en güzel anımızı siz sevgili ailemiz ve dostlarımızla paylaşmak için sabırsızlanıyoruz.'
-  ),
-  (
-    'naz-ve-kaan',
-    'nisan',
-    'starry-night',
-    'Naz & Kaan',
-    '2026-08-14',
-    '20:30',
-    'Gökyüzü Teras, Urla / İzmir',
-    'https://maps.google.com/?q=Urla+Izmir',
-    'Yıldızların altında bir ömre ilk sözümüzü verirken bu büyülü akşamı bizimle paylaşır mısınız?'
-  ),
-  (
-    'elif-ve-kerem',
-    'dugun',
-    'classic-gold-wedding',
-    'Elif & Kerem',
-    '2026-08-22',
-    '19:30',
-    'Boğaz Bahçe Davet Evi, Sarıyer / İstanbul',
-    'https://maps.google.com/?q=Sariyer+Istanbul',
-    'Hayatımızın en özel akşamında, mutluluğumuzu siz değerli sevdiklerimizle paylaşmaktan büyük onur duyarız.'
-  ),
-  (
-    'zeynep-ve-emre',
-    'nisan',
-    'botanical-engagement',
-    'Zeynep & Emre',
-    '2026-09-12',
-    '18:00',
-    'Tarihi Köşk Bahçesi, Çankaya / Ankara',
-    'https://maps.google.com/?q=Cankaya+Ankara',
-    'Birlikteliğimizin bu güzel başlangıcında yanımızda olmanız bize güç ve mutluluk verecektir.'
-  )
-on conflict (slug) do nothing;
+-- rsvps: Anonim kullanıcı YALNIZCA yeni yanıt ekleyebilir (INSERT).
+-- SELECT / UPDATE / DELETE kesinlikle kapalıdır; yanıtlar yalnızca sunucu tarafında
+-- SUPABASE_SERVICE_ROLE_KEY ile yönetim anahtarı doğrulandıktan sonra okunur.
+CREATE POLICY "Anon can insert rsvps"
+  ON public.rsvps
+  FOR INSERT
+  TO anon, authenticated
+  WITH CHECK (
+    kvkk_accepted = true
+    AND char_length(guest_name) >= 2
+    AND char_length(guest_name) <= 80
+    AND char_length(note) <= 300
+    AND guest_count >= 0
+    AND guest_count <= 10
+  );

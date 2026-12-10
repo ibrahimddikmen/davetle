@@ -4,6 +4,31 @@ import { InvitationData, RsvpSubmission } from "@/types/invitation";
 
 const INVITATIONS_STORAGE_KEY = "davetle_demo_invitations";
 const RSVPS_STORAGE_KEY = "davetle_demo_rsvps";
+const PANEL_KEYS_STORAGE_KEY = "davetle_demo_panel_keys";
+
+export function saveDemoPanelKey(slug: string, adminKey: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    const raw = window.localStorage.getItem(PANEL_KEYS_STORAGE_KEY);
+    const parsed: Record<string, string> = raw ? JSON.parse(raw) : {};
+    parsed[adminKey] = slug.toLowerCase();
+    window.localStorage.setItem(PANEL_KEYS_STORAGE_KEY, JSON.stringify(parsed));
+  } catch {
+    // Tarayıcı depolama alanı erişilemezse sessizce geç
+  }
+}
+
+export function getDemoSlugByPanelKey(adminKey: string): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(PANEL_KEYS_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed: Record<string, string> = JSON.parse(raw);
+    return parsed[adminKey] ?? null;
+  } catch {
+    return null;
+  }
+}
 
 export function saveDemoInvitation(invitation: InvitationData): void {
   if (typeof window === "undefined") return;

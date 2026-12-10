@@ -1,11 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { TEMPLATE_OPTIONS } from "@/components/templates";
-import { saveDemoInvitation } from "@/lib/demo-storage";
+import { saveDemoInvitation, saveDemoPanelKey } from "@/lib/demo-storage";
 import { createTurkishSlug } from "@/lib/mock-invitations";
 import {
   EVENT_TYPE_LABELS,
@@ -14,9 +13,14 @@ import {
   type TemplateId,
 } from "@/types/invitation";
 
-export default function CreateInvitationPage() {
-  const router = useRouter();
+interface CreatedInvitationInfo {
+  slug: string;
+  adminKey: string;
+  names: string;
+  mode: "supabase" | "demo";
+}
 
+export default function CreateInvitationPage() {
   const [eventType, setEventType] = useState<EventType>("dugun");
   const [templateId, setTemplateId] = useState<TemplateId>(
     "classic-gold-wedding"
@@ -31,6 +35,10 @@ export default function CreateInvitationPage() {
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [createdInfo, setCreatedInfo] = useState<CreatedInvitationInfo | null>(
+    null
+  );
+  const [copiedType, setCopiedType] = useState<"invite" | "panel" | null>(null);
 
   const generatedSlug = slugEdited
     ? createTurkishSlug(customSlug)
@@ -102,6 +110,7 @@ export default function CreateInvitationPage() {
         ok?: boolean;
         mode?: "supabase" | "demo";
         invitation?: InvitationData;
+        adminKey?: string;
         error?: string;
       };
 
@@ -113,14 +122,38 @@ export default function CreateInvitationPage() {
         return;
       }
 
+      const finalCreatedSlug = data.invitation?.slug ?? finalSlug;
+      const finalAdminKey = data.adminKey ?? "";
+
       if (data.mode === "demo") {
-        saveDemoInvitation(payload);
+        saveDemoInvitation({ ...payload, slug: finalCreatedSlug });
+        if (finalAdminKey) {
+          saveDemoPanelKey(finalCreatedSlug, finalAdminKey);
+        }
       }
 
-      router.push(`/${data.invitation?.slug ?? finalSlug}`);
+      setCreatedInfo({
+        slug: finalCreatedSlug,
+        adminKey: finalAdminKey,
+        names: payload.names,
+        mode: data.mode ?? "supabase",
+      });
+      setSubmitting(false);
     } catch {
       setError("Bağlantı hatası oluştu. Lütfen tekrar deneyin.");
       setSubmitting(false);
+    }
+  }
+
+  async function copyLink(path: string, type: "invite" | "panel") {
+    try {
+      const fullUrl =
+        typeof window !== "undefined" ? `${window.location.origin}${path}` : path;
+      await navigator.clipboard.writeText(fullUrl);
+      setCopiedType(type);
+      window.setTimeout(() => setCopiedType(null), 2000);
+    } catch {
+      // Pano erişimi engellenirse sessizce geç
     }
   }
 
@@ -141,7 +174,131 @@ export default function CreateInvitationPage() {
       </header>
 
       <main className="mx-auto max-w-2xl px-4 py-8 sm:px-6 sm:py-12">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        {createdInfo ? (
+          <section className="rounded-2xl border border-[#E6DAC2] bg-white p-6 shadow-sm sm:p-8">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#9A7422]/10 text-[#9A7422]">
+              <svg
+                className="h-6 w-6"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={2}
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M5 13l4 4L19 7"
+                />
+              </svg>
+            </div>
+
+            <div className="mt-4 text-center">
+              <h1 className="font-serif text-3xl font-semibold text-[#2A1F0D]">
+                Davetiyeniz Hazır
+              </h1>
+              <p className="mt-2 text-sm text-[#6B5E4B]">
+                <span className="font-medium text-[#2A1F0D]">
+                  {createdInfo.names}
+                </span>{" "}
+                için davetiyeniz yayınlandı.
+              </p>
+            </div>
+
+            {/* Davetiye Linki */}
+            <div className="mt-6 rounded-xl border border-[#E6DAC2] bg-[#FCFBF7] p-4">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#8C6D23]">
+                Misafir Davetiye Linki
+              </p>
+              <p className="mt-1.5 break-all font-mono text-sm text-[#2A1F0D]">
+                /{createdInfo.slug}
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2.5">
+                <Link
+                  href={`/${createdInfo.slug}`}
+                  className="inline-flex items-center justify-center rounded-xl bg-[#9A7422] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#826018]"
+                >
+                  Davetiyeyi Görüntüle
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => copyLink(`/${createdInfo.slug}`, "invite")}
+                  className="inline-flex items-center justify-center rounded-xl border border-[#D8C7A4] bg-white px-4 py-2.5 text-xs font-semibold text-[#5C4B2E] transition hover:bg-[#FAF4E6]"
+                >
+                  {copiedType === "invite" ? "Kopyalandı!" : "Davetiye Linkini Kopyala"}
+                </button>
+              </div>
+            </div>
+
+            {/* Yönetim Paneli Linki */}
+            {createdInfo.adminKey && (
+              <div className="mt-4 rounded-xl border-2 border-amber-300 bg-amber-50/70 p-4">
+                <div className="flex items-start gap-2.5">
+                  <svg
+                    className="mt-0.5 h-5 w-5 shrink-0 text-amber-700"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M12 9v2m0 4h.01M10.29 3.86l-7.5 13A1 1 0 003.65 18h16.7a1 1 0 00.86-1.5l-7.5-13a1 1 0 00-1.72 0z"
+                    />
+                  </svg>
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-amber-900">
+                      Yönetim Paneli Adresiniz
+                    </p>
+                    <p className="mt-1 text-xs font-semibold text-amber-900">
+                      Bu linki kaydedin, panele giriş için gerekli.
+                    </p>
+                    <p className="mt-0.5 text-xs text-amber-800">
+                      Güvenlik nedeniyle bu anahtar veritabanında şifrelenerek
+                      saklanır ve kaybolursa tekrar kurtarılamaz.
+                    </p>
+                  </div>
+                </div>
+
+                <p className="mt-3 break-all rounded-lg border border-amber-200 bg-white px-3 py-2 font-mono text-xs text-[#2A1F0D]">
+                  /panel/{createdInfo.adminKey}
+                </p>
+
+                <div className="mt-3 flex flex-wrap gap-2.5">
+                  <Link
+                    href={`/panel/${createdInfo.adminKey}`}
+                    className="inline-flex items-center justify-center rounded-xl bg-[#2A1F0D] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#3F3017]"
+                  >
+                    Yönetim Paneline Git
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      copyLink(`/panel/${createdInfo.adminKey}`, "panel")
+                    }
+                    className="inline-flex items-center justify-center rounded-xl border border-amber-300 bg-white px-4 py-2.5 text-xs font-semibold text-amber-900 transition hover:bg-amber-100/60"
+                  >
+                    {copiedType === "panel"
+                      ? "Panel Linki Kopyalandı!"
+                      : "Panel Linkini Kopyala"}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="mt-6 text-center">
+              <button
+                type="button"
+                onClick={() => setCreatedInfo(null)}
+                className="text-xs font-medium text-[#6B5E4B] underline-offset-4 hover:underline"
+              >
+                Yeni bir davetiye daha oluştur
+              </button>
+            </div>
+          </section>
+        ) : (
+          <>
+            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <h1 className="font-serif text-3xl font-semibold text-[#2A1F0D] sm:text-4xl">
               Davetiyenizi Oluşturun
@@ -379,9 +536,11 @@ export default function CreateInvitationPage() {
           >
             {submitting
               ? "Davetiye Oluşturuluyor..."
-              : "Davetiyeyi Oluştur ve Görüntüle"}
+              : "Davetiyeyi Oluştur ve Linki Al"}
           </button>
         </form>
+          </>
+        )}
       </main>
     </div>
   );

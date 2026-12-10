@@ -186,6 +186,8 @@ export default function RsvpForm({
   const [guestName, setGuestName] = useState("");
   const [guestCount, setGuestCount] = useState(1);
   const [note, setNote] = useState("");
+  const [kvkkAccepted, setKvkkAccepted] = useState(false);
+  const [website, setWebsite] = useState(""); // Gizli honeypot alanı
   const [submitting, setSubmitting] = useState(false);
   const [submittedMode, setSubmittedMode] = useState<"supabase" | "demo" | null>(
     null
@@ -201,8 +203,13 @@ export default function RsvpForm({
       return;
     }
 
-    if (!guestName.trim()) {
+    if (guestName.trim().length < 2) {
       setError("Lütfen adınızı ve soyadınızı yazın.");
+      return;
+    }
+
+    if (!kvkkAccepted) {
+      setError("Devam etmek için KVKK aydınlatma onay kutusunu işaretleyin.");
       return;
     }
 
@@ -218,6 +225,8 @@ export default function RsvpForm({
           attending,
           guestCount: attending ? guestCount : 0,
           note: note.trim(),
+          kvkkAccepted,
+          website,
         }),
       });
 
@@ -378,6 +387,7 @@ export default function RsvpForm({
         <input
           id="rsvp-guest-name"
           type="text"
+          maxLength={80}
           value={guestName}
           onChange={(e) => setGuestName(e.target.value)}
           placeholder="Örn: Ahmet Yılmaz"
@@ -437,11 +447,48 @@ export default function RsvpForm({
         <textarea
           id="rsvp-note"
           rows={3}
+          maxLength={300}
           value={note}
           onChange={(e) => setNote(e.target.value)}
           placeholder="Tebrik mesajınızı veya özel notunuzu yazabilirsiniz..."
           className={`mt-1.5 w-full resize-none rounded-xl border px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 ${styles.input}`}
         />
+      </div>
+
+      {/* Gizli bot koruması (honeypot) alanı */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -left-[9999px] h-0 w-0 overflow-hidden opacity-0"
+      >
+        <label htmlFor="rsvp-website">Web sitesi</label>
+        <input
+          id="rsvp-website"
+          name="website"
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+          value={website}
+          onChange={(e) => setWebsite(e.target.value)}
+        />
+      </div>
+
+      {/* KVKK Aydınlatma Metni ve Onay Kutusu */}
+      <div className="mt-4">
+        <label className="flex cursor-pointer items-start gap-2.5 text-left">
+          <input
+            type="checkbox"
+            checked={kvkkAccepted}
+            onChange={(e) => setKvkkAccepted(e.target.checked)}
+            className="mt-0.5 h-4 w-4 shrink-0 rounded border-current/30 accent-current"
+          />
+          <span className={`text-[11px] leading-relaxed ${styles.mutedText}`}>
+            Katılım bilgilerimin yalnızca bu davetin organizasyonu ve misafir
+            takibi amacıyla işlenmesine onay veriyorum.{" "}
+            <span className="opacity-75">
+              (KVKK aydınlatma metni yer tutucusu — hukuki metin eklenecektir.)
+            </span>
+          </span>
+        </label>
       </div>
 
       {error && (

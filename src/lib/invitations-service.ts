@@ -1,8 +1,19 @@
 import { getMockInvitationBySlug } from "@/lib/mock-invitations";
-import { getSupabaseClient } from "@/lib/supabase";
+import {
+  generateAdminKey,
+  hashAdminKey,
+  isValidAdminKeyFormat,
+} from "@/lib/panel-auth";
+import {
+  getSupabaseAdminClient,
+  getSupabaseClient,
+  isSupabaseConfigured,
+} from "@/lib/supabase";
 import type {
   EventType,
   InvitationData,
+  PanelData,
+  PanelRsvpItem,
   RsvpSubmission,
   TemplateId,
 } from "@/types/invitation";
@@ -19,6 +30,18 @@ interface InvitationRow {
   message: string;
   created_at: string;
 }
+
+interface RsvpRow {
+  id: string;
+  guest_name: string;
+  attending: boolean;
+  guest_count: number;
+  note: string | null;
+  created_at: string;
+}
+
+const PUBLIC_INVITATION_COLUMNS =
+  "slug, event_type, template_id, names, event_date, event_time, venue_name, maps_url, message, created_at";
 
 function mapRowToInvitation(row: InvitationRow): InvitationData {
   return {
@@ -57,7 +80,7 @@ export async function getInvitationBySlug(
   if (supabase) {
     const { data, error } = await supabase
       .from("invitations")
-      .select("*")
+      .select(PUBLIC_INVITATION_COLUMNS)
       .eq("slug", normalizedSlug)
       .maybeSingle<InvitationRow>();
 
@@ -73,6 +96,7 @@ export interface CreateInvitationResult {
   ok: boolean;
   mode: "supabase" | "demo";
   invitation?: InvitationData;
+  adminKey?: string;
   error?: string;
 }
 
@@ -85,12 +109,16 @@ export async function createInvitationRecord(
     slug: normalizedSlug,
   };
 
-  const supabase = getSupabaseClient();
+  const adminKey = generateAdminKey();
+  const adminKeyHash = hashAdminKey(adminKey);
+
+  const supabase = getSupabaseAdminClient() ?? getSupabaseClient();
   if (!supabase) {
     return {
       ok: true,
       mode: "demo",
       invitation: payload,
+      adminKey,
     };
   }
 
@@ -106,12 +134,13 @@ export async function createInvitationRecord(
       venue_name: payload.venueName,
       maps_url: payload.mapsUrl,
       message: payload.message,
+      admin_key_hash: adminKeyHash,
     })
-    .select("*")
+    .select(PUBLIC_INVITATION_COLUMNS)
     .single<InvitationRow>();
 
   if (error) {
-    console.error("[Supabase invitations insert error]:", error);
+    console.error("[Supabase invitations insert error]:", error.code, error.message);
     if (error.code === "23505") {
       return {
         ok: false,
@@ -133,6 +162,7 @@ export async function createInvitationRecord(
     ok: true,
     mode: "supabase",
     invitation: mapRowToInvitation(data),
+    adminKey,
   };
 }
 
@@ -158,10 +188,11 @@ export async function createRsvpRecord(
     attending: rsvp.attending,
     guest_count: rsvp.guestCount,
     note: rsvp.note,
+    kvkk_accepted: Boolean(rsvp.kvkkAccepted),
   });
 
   if (error) {
-    console.error("[Supabase rsvps insert error]:", error);
+    console.error("[Supabase rsvps insert error]:", error.code, error.message);
     // Eğer davetiye henüz sadece tarayıcı demosunda varsa demo moduna düş
     if (error.code === "23503") {
       return { ok: true, mode: "demo" };
@@ -177,4 +208,92 @@ export async function createRsvpRecord(
   }
 
   return { ok: true, mode: "supabase" };
+}
+
+export type PanelLookupResult =
+  | { status: "ok"; data: PanelData }
+  | { status: "not_found" }
+  | { status: "demo" }
+  | { status: "misconfigured" };
+
+export async function getPanelDataByAdminKey(
+  rawKey: string
+): Promise<PanelLookupResult> {
+  if (!isValidAdminKeyFormat(rawKey)) {
+    return { status: "not_found" };
+  }
+
+  if (!isSupabaseConfigured()) {
+    return { status: "demo" };
+  }
+
+  const adminSupabase = getSupabaseAdminClient();
+  if (!adminSupabase) {
+    return { status: "misconfigured" };
+  }
+
+  const keyHash = hashAdminKey(rawKey);
+
+  const { data: invitationRow, error: invitationError } = await adminSupabase
+    .from("invitations")
+    .select(PUBLIC_INVITATION_COLUMNS)
+    .eq("admin_key_hash", keyHash)
+    .maybeSingle<InvitationRow>();
+
+  if (invitationError || !invitationRow) {
+    if (invitationError) {
+      console.error(
+        "[Supabase panel invitation lookup error]:",
+        invitationError.code
+      );
+    }
+    return { status: "not_found" };
+  }
+
+  const { data: rsvpRows, error: rsvpError } = await adminSupabase
+    .from("rsvps")
+    .select("id, guest_name, attending, guest_count, note, created_at")
+    .eq("invitation_slug", invitationRow.slug)
+    .order("created_at", { ascending: false })
+    .returns<RsvpRow[]>();
+
+  if (rsvpError) {
+    console.error("[Supabase panel rsvps lookup error]:", rsvpError.code);
+    return { status: "not_found" };
+  }
+
+  const rsvps: PanelRsvpItem[] = (rsvpRows ?? []).map((row) => ({
+    id: row.id,
+    guestName: row.guest_name,
+    attending: row.attending,
+    guestCount: row.guest_count,
+    note: row.note ?? "",
+    submittedAt: row.created_at,
+  }));
+
+  let attendingCount = 0;
+  let decliningCount = 0;
+  let totalGuests = 0;
+
+  for (const item of rsvps) {
+    if (item.attending) {
+      attendingCount += 1;
+      totalGuests += Math.max(1, item.guestCount);
+    } else {
+      decliningCount += 1;
+    }
+  }
+
+  return {
+    status: "ok",
+    data: {
+      invitation: mapRowToInvitation(invitationRow),
+      rsvps,
+      summary: {
+        attendingCount,
+        decliningCount,
+        totalGuests,
+      },
+    },
+  };
 }
