@@ -57,12 +57,6 @@ export default function HomePage() {
             >
               Yönetim Paneli
             </Link>
-            <Link
-              href="/olustur"
-              className="whitespace-nowrap rounded-full bg-[#9A7422] px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#826018] sm:px-4 sm:py-2 sm:text-sm"
-            >
-              Davetiye Oluştur
-            </Link>
           </nav>
         </div>
       </header>
