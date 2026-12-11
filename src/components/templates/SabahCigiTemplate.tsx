@@ -99,17 +99,19 @@ function DewReveal({
   delayMs = 0,
   className = "",
   reducedMotion,
+  enabled = true,
 }: {
   children: ReactNode;
   delayMs?: number;
   className?: string;
   reducedMotion: boolean;
+  enabled?: boolean;
 }) {
   const ref = useRef<HTMLDivElement | null>(null);
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    if (reducedMotion) return;
+    if (reducedMotion || !enabled) return;
 
     const node = ref.current;
     if (!node || typeof IntersectionObserver === "undefined") {
@@ -125,24 +127,24 @@ function DewReveal({
           }
         }
       },
-      { threshold: 0.14, rootMargin: "0px 0px -20px 0px" }
+      { threshold: 0.08, rootMargin: "0px 0px -12px 0px" }
     );
 
     observer.observe(node);
     return () => observer.disconnect();
-  }, [reducedMotion]);
+  }, [reducedMotion, enabled]);
 
-  const isVisible = reducedMotion || visible;
+  const isVisible = reducedMotion || (enabled && visible);
 
   return (
     <div
       ref={ref}
       style={{
         transitionDelay: reducedMotion ? "0ms" : `${delayMs}ms`,
-        transitionDuration: reducedMotion ? "0ms" : "750ms",
+        transitionDuration: reducedMotion ? "0ms" : "850ms",
       }}
       className={`transform-gpu transition-[opacity,transform] ease-[cubic-bezier(0.22,1,0.36,1)] ${
-        isVisible ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
+        isVisible ? "translate-y-0 opacity-100" : "translate-y-8 opacity-0"
       } ${className}`}
     >
       {children}
@@ -770,110 +772,114 @@ export default function SabahCigiTemplate({
         }`}
       >
           {/* 2. İsimler Bölümü */}
-          <section
-            aria-label="Çift İsimleri ve Davet Mesajı"
-            className="relative overflow-hidden rounded-[28px] border border-[#C5A880]/40 bg-white/82 px-6 py-10 text-center shadow-[0_18px_48px_-28px_rgba(44,44,44,0.18)] backdrop-blur-sm"
-          >
-            <GeometricCornerOrnament className="pointer-events-none absolute left-3 top-3 h-10 w-10" />
-            <GeometricCornerOrnament className="pointer-events-none absolute right-3 top-3 h-10 w-10 rotate-90" />
+          <DewReveal delayMs={0} enabled={isOpened} reducedMotion={reducedMotion}>
+            <section
+              aria-label="Çift İsimleri ve Davet Mesajı"
+              className="relative overflow-hidden rounded-[28px] border border-[#C5A880]/40 bg-white/82 px-6 py-10 text-center shadow-[0_18px_48px_-28px_rgba(44,44,44,0.18)] backdrop-blur-sm"
+            >
+              <GeometricCornerOrnament className="pointer-events-none absolute left-3 top-3 h-10 w-10" />
+              <GeometricCornerOrnament className="pointer-events-none absolute right-3 top-3 h-10 w-10 rotate-90" />
 
-            <span className="inline-block rounded-full border border-[#7A8B76]/30 bg-[#FAF9F6] px-4 py-1 text-[10px] font-bold uppercase tracking-[0.26em] text-[#7A8B76]">
-              {eventLabel} Davetiyesi
-            </span>
+              <span className="inline-block rounded-full border border-[#7A8B76]/30 bg-[#FAF9F6] px-4 py-1 text-[10px] font-bold uppercase tracking-[0.26em] text-[#7A8B76]">
+                {eventLabel} Davetiyesi
+              </span>
 
-            <div className="mt-6">
-              <CoupleNamesDisplay
-                names={invitation.names}
-                active={isOpened || isOpeningAnim}
-                reducedMotion={reducedMotion}
-              />
-            </div>
+              <div className="mt-6">
+                <CoupleNamesDisplay
+                  names={invitation.names}
+                  active={isOpened}
+                  reducedMotion={reducedMotion}
+                />
+              </div>
 
-            <div className="my-5 flex justify-center">
-              <OliveBranchAnimatedDivider
-                active={isOpened || isOpeningAnim}
-                reducedMotion={reducedMotion}
-                className="h-9 w-60"
-              />
-            </div>
+              <div className="my-5 flex justify-center">
+                <OliveBranchAnimatedDivider
+                  active={isOpened}
+                  reducedMotion={reducedMotion}
+                  className="h-9 w-60"
+                />
+              </div>
 
-            <DewReveal delayMs={180} reducedMotion={reducedMotion}>
-              <p className="mx-auto max-w-[300px] text-[14px] leading-relaxed text-[#46443F]">
-                {invitation.message}
-              </p>
-            </DewReveal>
-          </section>
+              <DewReveal delayMs={180} enabled={isOpened} reducedMotion={reducedMotion}>
+                <p className="mx-auto max-w-[300px] text-[14px] leading-relaxed text-[#46443F]">
+                  {invitation.message}
+                </p>
+              </DewReveal>
+            </section>
+          </DewReveal>
 
           {/* 3. Tarih, Saat ve Mekan Bölümü */}
-          <section
-            aria-label="Tarih, Saat ve Mekan Bilgileri"
-            className="mt-7 space-y-5 rounded-[28px] border border-[#C5A880]/40 bg-white/82 px-6 py-8 text-center shadow-[0_16px_44px_-26px_rgba(44,44,44,0.16)] backdrop-blur-sm"
-          >
-            <DewReveal delayMs={0} reducedMotion={reducedMotion}>
-              <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-[#7A8B76]">
-                Tarih
-              </p>
-              <p className="sc-display mt-1.5 text-[26px] font-medium text-[#2C2C2C]">
-                {formattedDate}
-              </p>
-            </DewReveal>
-
-            <DewReveal delayMs={100} reducedMotion={reducedMotion}>
-              <div className="mx-auto h-px w-16 bg-gradient-to-r from-transparent via-[#C5A880]/70 to-transparent" />
-              <div className="pt-4">
+          <DewReveal delayMs={180} enabled={isOpened} reducedMotion={reducedMotion} className="mt-7">
+            <section
+              aria-label="Tarih, Saat ve Mekan Bilgileri"
+              className="space-y-5 rounded-[28px] border border-[#C5A880]/40 bg-white/82 px-6 py-8 text-center shadow-[0_16px_44px_-26px_rgba(44,44,44,0.16)] backdrop-blur-sm"
+            >
+              <DewReveal delayMs={220} enabled={isOpened} reducedMotion={reducedMotion}>
                 <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-[#7A8B76]">
-                  Saat
+                  Tarih
                 </p>
-                <p className="sc-display mt-1 text-[26px] font-medium text-[#2C2C2C]">
-                  {invitation.time}
+                <p className="sc-display mt-1.5 text-[26px] font-medium text-[#2C2C2C]">
+                  {formattedDate}
                 </p>
-              </div>
-            </DewReveal>
+              </DewReveal>
 
-            <DewReveal delayMs={200} reducedMotion={reducedMotion}>
-              <div className="mx-auto h-px w-16 bg-gradient-to-r from-transparent via-[#C5A880]/70 to-transparent" />
-              <div className="pt-4">
-                <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-[#7A8B76]">
-                  Mekan
-                </p>
-                <p className="mt-1.5 text-[14px] leading-relaxed text-[#46443F]">
-                  {invitation.venueName}
-                </p>
-              </div>
-            </DewReveal>
+              <DewReveal delayMs={280} enabled={isOpened} reducedMotion={reducedMotion}>
+                <div className="mx-auto h-px w-16 bg-gradient-to-r from-transparent via-[#C5A880]/70 to-transparent" />
+                <div className="pt-4">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-[#7A8B76]">
+                    Saat
+                  </p>
+                  <p className="sc-display mt-1 text-[26px] font-medium text-[#2C2C2C]">
+                    {invitation.time}
+                  </p>
+                </div>
+              </DewReveal>
 
-            <DewReveal delayMs={300} reducedMotion={reducedMotion}>
-              <div className="pt-2">
-                <a
-                  href={safeMapsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`${invitation.venueName} için Google Haritalar'da yol tarifi al`}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#C5A880] bg-[#FAF9F6] px-4 py-3 text-xs font-bold uppercase tracking-[0.18em] text-[#2C2C2C] transition hover:border-[#7A8B76] hover:bg-[#F3EFEA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A8B76] focus-visible:ring-offset-2 focus-visible:ring-offset-white"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.7"
-                    aria-hidden="true"
-                    className="h-4 w-4 text-[#7A8B76]"
+              <DewReveal delayMs={340} enabled={isOpened} reducedMotion={reducedMotion}>
+                <div className="mx-auto h-px w-16 bg-gradient-to-r from-transparent via-[#C5A880]/70 to-transparent" />
+                <div className="pt-4">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-[#7A8B76]">
+                    Mekan
+                  </p>
+                  <p className="mt-1.5 text-[14px] leading-relaxed text-[#46443F]">
+                    {invitation.venueName}
+                  </p>
+                </div>
+              </DewReveal>
+
+              <DewReveal delayMs={400} enabled={isOpened} reducedMotion={reducedMotion}>
+                <div className="pt-2">
+                  <a
+                    href={safeMapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`${invitation.venueName} için Google Haritalar'da yol tarifi al`}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#C5A880] bg-[#FAF9F6] px-4 py-3 text-xs font-bold uppercase tracking-[0.18em] text-[#2C2C2C] transition hover:border-[#7A8B76] hover:bg-[#F3EFEA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A8B76] focus-visible:ring-offset-2 focus-visible:ring-offset-white"
                   >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M12 21s7-5.5 7-11a7 7 0 10-14 0c0 5.5 7 11 7 11z"
-                    />
-                    <circle cx="12" cy="10" r="2.5" />
-                  </svg>
-                  Yol tarifi al
-                </a>
-              </div>
-            </DewReveal>
-          </section>
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.7"
+                      aria-hidden="true"
+                      className="h-4 w-4 text-[#7A8B76]"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M12 21s7-5.5 7-11a7 7 0 10-14 0c0 5.5 7 11 7 11z"
+                      />
+                      <circle cx="12" cy="10" r="2.5" />
+                    </svg>
+                    Yol tarifi al
+                  </a>
+                </div>
+              </DewReveal>
+            </section>
+          </DewReveal>
 
           {/* 4. Canlı Geri Sayım */}
-          <DewReveal delayMs={80} reducedMotion={reducedMotion} className="mt-7">
+          <DewReveal delayMs={320} enabled={isOpened} reducedMotion={reducedMotion} className="mt-7">
             <CountdownSection
               date={invitation.date}
               time={invitation.time}
@@ -882,7 +888,7 @@ export default function SabahCigiTemplate({
           </DewReveal>
 
           {/* 5. Katılım Durumu (RSVP) + Zarif Teşekkür Mesajı */}
-          <DewReveal delayMs={100} reducedMotion={reducedMotion} className="mt-7">
+          <DewReveal delayMs={440} enabled={isOpened} reducedMotion={reducedMotion} className="mt-7">
             <section aria-label="Katılım Durumu">
               {rsvpSection ?? (
                 <RsvpForm
@@ -908,7 +914,7 @@ export default function SabahCigiTemplate({
           </DewReveal>
 
           {/* 6. Kapanış */}
-          <DewReveal delayMs={100} reducedMotion={reducedMotion}>
+          <DewReveal delayMs={540} enabled={isOpened} reducedMotion={reducedMotion}>
             <footer className="mt-9 rounded-[26px] border border-[#C5A880]/35 bg-white/75 px-6 py-8 text-center backdrop-blur-sm">
               <ClosingBotanicalSeal className="mx-auto h-14 w-36" />
               <p className="sc-display mt-3 text-[20px] font-medium italic text-[#2C2C2C]">

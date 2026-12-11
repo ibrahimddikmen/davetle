@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cacheLife, cacheTag } from "next/cache";
 import { Suspense } from "react";
 import InvitationPageClient from "@/components/InvitationPageClient";
 import { getInvitationBySlug } from "@/lib/invitations-service";
@@ -9,11 +10,19 @@ export function generateStaticParams() {
   return MOCK_INVITATIONS.map((item) => ({ slug: item.slug }));
 }
 
+async function getCachedInvitationBySlug(slug: string) {
+  "use cache";
+  const normalizedSlug = slug.trim().toLowerCase();
+  cacheLife("hours");
+  cacheTag(`invitation-${normalizedSlug}`);
+  return getInvitationBySlug(normalizedSlug);
+}
+
 export async function generateMetadata({
   params,
 }: PageProps<"/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const invitation = await getInvitationBySlug(slug);
+  const invitation = await getCachedInvitationBySlug(slug);
 
   if (!invitation) {
     return {
@@ -29,15 +38,23 @@ export async function generateMetadata({
   };
 }
 
+async function CachedInvitation({ slug }: { slug: string }) {
+  "use cache";
+  const normalizedSlug = slug.trim().toLowerCase();
+  cacheLife("hours");
+  cacheTag(`invitation-${normalizedSlug}`);
+  const invitation = await getCachedInvitationBySlug(normalizedSlug);
+
+  return <InvitationPageClient slug={slug} initialInvitation={invitation} />;
+}
+
 async function InvitationContent({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const invitation = await getInvitationBySlug(slug);
-
-  return <InvitationPageClient slug={slug} initialInvitation={invitation} />;
+  return <CachedInvitation slug={slug} />;
 }
 
 export default function InvitationPage({ params }: PageProps<"/[slug]">) {

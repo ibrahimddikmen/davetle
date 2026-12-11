@@ -80,6 +80,11 @@ export async function getInvitationBySlug(
   slug: string
 ): Promise<InvitationData | undefined> {
   const normalizedSlug = slug.trim().toLowerCase();
+  const mockInvitation = getMockInvitationBySlug(normalizedSlug);
+  if (mockInvitation) {
+    return mockInvitation;
+  }
+
   const supabase = getSupabaseClient();
 
   if (supabase) {
@@ -94,7 +99,7 @@ export async function getInvitationBySlug(
     }
   }
 
-  return getMockInvitationBySlug(normalizedSlug);
+  return undefined;
 }
 
 export interface CreateInvitationResult {

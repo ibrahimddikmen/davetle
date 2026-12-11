@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { sendInvitationCreatedEmail } from "@/lib/email";
 import { createInvitationRecord } from "@/lib/invitations-service";
@@ -96,6 +97,10 @@ export async function POST(request: Request) {
         { ok: false, error: result.error },
         { status: 409 }
       );
+    }
+
+    if (result.invitation) {
+      revalidateTag(`invitation-${result.invitation.slug}`, "max");
     }
 
     let emailSent = false;

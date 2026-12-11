@@ -1,14 +1,32 @@
-import BotanicalEngagementTemplate from "./BotanicalEngagementTemplate";
-import ButterflyGardenTemplate from "./ButterflyGardenTemplate";
-import ChampagneShimmerTemplate from "./ChampagneShimmerTemplate";
-import ClassicGoldWeddingTemplate from "./ClassicGoldWeddingTemplate";
-import EnvelopeOpeningTemplate from "./EnvelopeOpeningTemplate";
-import HennaRoyalBordoTemplate from "./HennaRoyalBordoTemplate";
-import KelebekBahcesiTemplate from "./KelebekBahcesiTemplate";
-import ModernMinimalTemplate from "./ModernMinimalTemplate";
-import SabahCigiTemplate from "./SabahCigiTemplate";
-import StarryNightTemplate from "./StarryNightTemplate";
+import dynamic from "next/dynamic";
 import type { InvitationData, TemplateId } from "@/types/invitation";
+
+const BotanicalEngagementTemplate = dynamic(
+  () => import("./BotanicalEngagementTemplate")
+);
+const ButterflyGardenTemplate = dynamic(
+  () => import("./ButterflyGardenTemplate")
+);
+const ChampagneShimmerTemplate = dynamic(
+  () => import("./ChampagneShimmerTemplate")
+);
+const ClassicGoldWeddingTemplate = dynamic(
+  () => import("./ClassicGoldWeddingTemplate")
+);
+const EnvelopeOpeningTemplate = dynamic(
+  () => import("./EnvelopeOpeningTemplate")
+);
+const HennaRoyalBordoTemplate = dynamic(
+  () => import("./HennaRoyalBordoTemplate")
+);
+const KelebekBahcesiTemplate = dynamic(
+  () => import("./KelebekBahcesiTemplate")
+);
+const ModernMinimalTemplate = dynamic(
+  () => import("./ModernMinimalTemplate")
+);
+const SabahCigiTemplate = dynamic(() => import("./SabahCigiTemplate"));
+const StarryNightTemplate = dynamic(() => import("./StarryNightTemplate"));
 
 export interface TemplateMetadata {
   id: TemplateId;
