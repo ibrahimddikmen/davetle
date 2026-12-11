@@ -11,7 +11,8 @@ export type RsvpTheme =
   | "butterfly"
   | "shimmer"
   | "starry"
-  | "envelope";
+  | "envelope"
+  | "kelebek-bahcesi";
 
 interface RsvpThemeStyles {
   card: string;
@@ -169,16 +170,38 @@ const THEME_STYLES: Record<RsvpTheme, RsvpThemeStyles> = {
     successIconBg: "bg-[#D4AF37]/15 text-[#E2C26D]",
     mutedText: "text-[#C5CBE3]",
   },
+  "kelebek-bahcesi": {
+    card: "border-[#E5C26F]/30 bg-[#071923]/88 text-[#F7F2E8] backdrop-blur-md",
+    eyebrow: "text-[#F2B8C6]",
+    heading: "text-[#FFF8EB]",
+    label: "text-[#E4E9EC]",
+    input:
+      "border-[#E5C26F]/25 bg-[#05121A]/90 text-[#FFF8EB] placeholder:text-[#8DA3AE] focus:border-[#E5C26F] focus:ring-[#E5C26F]/25",
+    attendingActive:
+      "border-[#E5C26F] bg-gradient-to-r from-[#D5AE56] to-[#EBD083] text-[#06151D] font-semibold shadow-sm",
+    decliningActive:
+      "border-[#F2B8C6]/70 bg-[#2C2032] text-[#FCEBF0] shadow-sm",
+    inactiveButton:
+      "border-[#E5C26F]/25 bg-[#061620]/85 text-[#E4E9EC] hover:border-[#F2B8C6]/60",
+    submitButton:
+      "bg-gradient-to-r from-[#C99F45] via-[#E7C675] to-[#C99F45] text-[#06151D] font-semibold",
+    resetButton:
+      "border-[#E5C26F]/45 text-[#EED082] hover:bg-[#E5C26F]/15",
+    successIconBg: "bg-[#E5C26F]/18 text-[#F2D384]",
+    mutedText: "text-[#CBD7DC]",
+  },
 };
 
 interface RsvpFormProps {
   invitationSlug: string;
   theme?: RsvpTheme;
+  onSubmitted?: (attending: boolean) => void;
 }
 
 export default function RsvpForm({
   invitationSlug,
   theme = "gold",
+  onSubmitted,
 }: RsvpFormProps) {
   const styles = THEME_STYLES[theme];
 
@@ -252,6 +275,7 @@ export default function RsvpForm({
       });
 
       setSubmittedMode(data.mode ?? "demo");
+      onSubmitted?.(attending);
     } catch {
       setError("Bağlantı hatası oluştu. Lütfen tekrar deneyin.");
     } finally {

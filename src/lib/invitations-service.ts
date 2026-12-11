@@ -1,15 +1,20 @@
 import { getMockInvitationBySlug } from "@/lib/mock-invitations";
 import {
+  createPanelSelectionToken,
   generateAdminKey,
   hashAdminKey,
   isValidAdminKeyFormat,
+  normalizeEmail,
+  verifyPanelSelectionToken,
 } from "@/lib/panel-auth";
+import { sendPanelLoginEmail } from "@/lib/email";
 import {
   getSupabaseAdminClient,
   getSupabaseClient,
   isSupabaseConfigured,
 } from "@/lib/supabase";
 import type {
+  CreateInvitationInput,
   EventType,
   InvitationData,
   PanelData,
@@ -101,12 +106,21 @@ export interface CreateInvitationResult {
 }
 
 export async function createInvitationRecord(
-  invitation: InvitationData
+  invitation: CreateInvitationInput
 ): Promise<CreateInvitationResult> {
   const normalizedSlug = invitation.slug.trim().toLowerCase();
+  const normalizedOwnerEmail = normalizeEmail(invitation.ownerEmail);
   const payload: InvitationData = {
-    ...invitation,
     slug: normalizedSlug,
+    eventType: invitation.eventType,
+    templateId: invitation.templateId,
+    names: invitation.names,
+    date: invitation.date,
+    time: invitation.time,
+    venueName: invitation.venueName,
+    mapsUrl: invitation.mapsUrl,
+    message: invitation.message,
+    createdAt: invitation.createdAt,
   };
 
   const adminKey = generateAdminKey();
@@ -135,6 +149,8 @@ export async function createInvitationRecord(
       maps_url: payload.mapsUrl,
       message: payload.message,
       admin_key_hash: adminKeyHash,
+      owner_email: normalizedOwnerEmail,
+      kvkk_accepted: Boolean(invitation.kvkkAccepted),
     })
     .select(PUBLIC_INVITATION_COLUMNS)
     .single<InvitationRow>();
@@ -296,4 +312,196 @@ export async function getPanelDataByAdminKey(
       },
     },
   };
+}
+
+export interface PanelLoginInvitationSummary {
+  slug: string;
+  names: string;
+  eventType: EventType;
+  date: string;
+  venueName: string;
+}
+
+export type ConsumePanelLoginResult =
+  | { status: "invalid" }
+  | { status: "misconfigured" }
+  | { status: "empty" }
+  | { status: "single"; adminKey: string }
+  | {
+      status: "multiple";
+      invitations: PanelLoginInvitationSummary[];
+      selectionToken: string;
+    };
+
+/**
+ * E-posta adresine kayıtlı davetiye varsa 30 dakika geçerli tek kullanımlık
+ * giriş bağlantısı üretir ve e-posta ile gönderir. Adresin kayıtlı olup olmadığını ifşa etmez.
+ */
+export async function requestPanelLoginLink(
+  rawEmail: string,
+  origin: string
+): Promise<void> {
+  const email = normalizeEmail(rawEmail);
+  const adminSupabase = getSupabaseAdminClient();
+  if (!adminSupabase) {
+    return;
+  }
+
+  const { data: existingInvitation, error: lookupError } = await adminSupabase
+    .from("invitations")
+    .select("slug")
+    .eq("owner_email", email)
+    .limit(1)
+    .maybeSingle<{ slug: string }>();
+
+  if (lookupError || !existingInvitation) {
+    return;
+  }
+
+  const rawToken = generateAdminKey();
+  const tokenHash = hashAdminKey(rawToken);
+  const expiresAt = new Date(Date.now() + 30 * 60_000).toISOString();
+
+  const { error: insertError } = await adminSupabase
+    .from("panel_login_tokens")
+    .insert({
+      email,
+      token_hash: tokenHash,
+      expires_at: expiresAt,
+    });
+
+  if (insertError) {
+    console.error("[Panel login token insert error]:", insertError.code);
+    return;
+  }
+
+  const cleanOrigin = origin.replace(/\/+$/, "");
+  const loginUrl = `${cleanOrigin}/panel-giris?giris=${encodeURIComponent(rawToken)}`;
+  await sendPanelLoginEmail({ to: email, loginUrl });
+}
+
+/**
+ * Tek kullanımlık giriş token'ını atomik olarak tüketir.
+ * Tek davetiye varsa yeni bir panel anahtarı üretip doğrudan panele yönlendirir;
+ * birden fazla davetiye varsa seçim listesi için imzalı bilet döndürür.
+ */
+export async function consumePanelLoginToken(
+  rawToken: string
+): Promise<ConsumePanelLoginResult> {
+  if (!isValidAdminKeyFormat(rawToken)) {
+    return { status: "invalid" };
+  }
+
+  const adminSupabase = getSupabaseAdminClient();
+  if (!adminSupabase) {
+    return { status: "misconfigured" };
+  }
+
+  const tokenHash = hashAdminKey(rawToken);
+  const nowIso = new Date().toISOString();
+
+  const { data: tokenRow, error: tokenError } = await adminSupabase
+    .from("panel_login_tokens")
+    .update({ used_at: nowIso })
+    .eq("token_hash", tokenHash)
+    .is("used_at", null)
+    .gt("expires_at", nowIso)
+    .select("email")
+    .maybeSingle<{ email: string }>();
+
+  if (tokenError || !tokenRow) {
+    return { status: "invalid" };
+  }
+
+  const email = normalizeEmail(tokenRow.email);
+  const { data: rows, error: listError } = await adminSupabase
+    .from("invitations")
+    .select("slug, names, event_type, event_date, venue_name")
+    .eq("owner_email", email)
+    .order("created_at", { ascending: false })
+    .returns<
+      Array<{
+        slug: string;
+        names: string;
+        event_type: string;
+        event_date: string;
+        venue_name: string;
+      }>
+    >();
+
+  if (listError || !rows || rows.length === 0) {
+    return { status: "empty" };
+  }
+
+  if (rows.length === 1) {
+    const newAdminKey = generateAdminKey();
+    const newAdminKeyHash = hashAdminKey(newAdminKey);
+
+    const { error: updateError } = await adminSupabase
+      .from("invitations")
+      .update({ admin_key_hash: newAdminKeyHash })
+      .eq("slug", rows[0].slug)
+      .eq("owner_email", email);
+
+    if (updateError) {
+      console.error("[Panel key rotate error]:", updateError.code);
+      return { status: "invalid" };
+    }
+
+    return { status: "single", adminKey: newAdminKey };
+  }
+
+  const selectionToken = createPanelSelectionToken(email);
+  if (!selectionToken) {
+    return { status: "misconfigured" };
+  }
+
+  return {
+    status: "multiple",
+    selectionToken,
+    invitations: rows.map((row) => ({
+      slug: row.slug,
+      names: row.names,
+      eventType: row.event_type as EventType,
+      date: row.event_date,
+      venueName: row.venue_name,
+    })),
+  };
+}
+
+/**
+ * Birden fazla davetiyesi olan kullanıcı listeden bir davetiye seçtiğinde
+ * sunucu biletini doğrular ve o davetiye için taze bir panel anahtarı üretir.
+ */
+export async function selectInvitationForPanel(
+  selectionToken: string,
+  slug: string
+): Promise<string | null> {
+  const email = verifyPanelSelectionToken(selectionToken);
+  if (!email) {
+    return null;
+  }
+
+  const adminSupabase = getSupabaseAdminClient();
+  if (!adminSupabase) {
+    return null;
+  }
+
+  const normalizedSlug = slug.trim().toLowerCase();
+  const newAdminKey = generateAdminKey();
+  const newAdminKeyHash = hashAdminKey(newAdminKey);
+
+  const { data, error } = await adminSupabase
+    .from("invitations")
+    .update({ admin_key_hash: newAdminKeyHash })
+    .eq("slug", normalizedSlug)
+    .eq("owner_email", email)
+    .select("slug")
+    .maybeSingle<{ slug: string }>();
+
+  if (error || !data) {
+    return null;
+  }
+
+  return newAdminKey;
 }

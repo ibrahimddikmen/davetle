@@ -4,6 +4,7 @@ import ChampagneShimmerTemplate from "./ChampagneShimmerTemplate";
 import ClassicGoldWeddingTemplate from "./ClassicGoldWeddingTemplate";
 import EnvelopeOpeningTemplate from "./EnvelopeOpeningTemplate";
 import HennaRoyalBordoTemplate from "./HennaRoyalBordoTemplate";
+import KelebekBahcesiTemplate from "./KelebekBahcesiTemplate";
 import ModernMinimalTemplate from "./ModernMinimalTemplate";
 import StarryNightTemplate from "./StarryNightTemplate";
 import type { InvitationData, TemplateId } from "@/types/invitation";
@@ -19,6 +20,16 @@ export interface TemplateMetadata {
 }
 
 export const TEMPLATE_OPTIONS: TemplateMetadata[] = [
+  {
+    id: "kelebek-bahcesi",
+    name: "Kelebek Bahçesi",
+    description:
+      "Büyülü gece bahçesinde süzülen kelebekler, altın parıltılar ve mühürlü açılış kartı (düğün, nişan ve kına için).",
+    tier: "Premium",
+    effectTag: "Gece Bahçesi & Kelebekler",
+    swatchColor: "#0B2C32",
+    demoSlug: "ipek-ve-kaan",
+  },
   {
     id: "envelope-opening",
     name: "Zarf Açılışı",
@@ -111,6 +122,8 @@ export function InvitationRenderer({
   invitation: InvitationData;
 }) {
   switch (invitation.templateId) {
+    case "kelebek-bahcesi":
+      return <KelebekBahcesiTemplate invitation={invitation} />;
     case "envelope-opening":
       return <EnvelopeOpeningTemplate invitation={invitation} />;
     case "butterfly-garden":

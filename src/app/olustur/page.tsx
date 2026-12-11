@@ -18,6 +18,7 @@ interface CreatedInvitationInfo {
   adminKey: string;
   names: string;
   mode: "supabase" | "demo";
+  emailSent: boolean;
 }
 
 export default function CreateInvitationPage() {
@@ -33,6 +34,8 @@ export default function CreateInvitationPage() {
   const [venueName, setVenueName] = useState("");
   const [mapsUrl, setMapsUrl] = useState("");
   const [message, setMessage] = useState("");
+  const [ownerEmail, setOwnerEmail] = useState("");
+  const [kvkkAccepted, setKvkkAccepted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [createdInfo, setCreatedInfo] = useState<CreatedInvitationInfo | null>(
@@ -69,6 +72,7 @@ export default function CreateInvitationPage() {
     setMessage(
       "Bir ömür boyu sürecek mutluluğumuza ilk adımı atarken siz değerli dostlarımızı yanımızda görmekten büyük sevinç duyarız."
     );
+    setOwnerEmail("ornek@davetle.tr");
     setError("");
   }
 
@@ -80,6 +84,17 @@ export default function CreateInvitationPage() {
       setError(
         "Lütfen isimler, tarih, saat, mekan adı ve kısa metin alanlarını doldurun."
       );
+      return;
+    }
+
+    const trimmedEmail = ownerEmail.trim().toLowerCase();
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmedEmail)) {
+      setError("Lütfen geçerli bir e-posta adresi girin.");
+      return;
+    }
+
+    if (!kvkkAccepted) {
+      setError("Devam etmek için KVKK aydınlatma metnini onaylamanız gerekir.");
       return;
     }
 
@@ -103,7 +118,11 @@ export default function CreateInvitationPage() {
       const response = await fetch("/api/invitations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({
+          ...payload,
+          ownerEmail: trimmedEmail,
+          kvkkAccepted,
+        }),
       });
 
       const data = (await response.json()) as {
@@ -111,6 +130,7 @@ export default function CreateInvitationPage() {
         mode?: "supabase" | "demo";
         invitation?: InvitationData;
         adminKey?: string;
+        emailSent?: boolean;
         error?: string;
       };
 
@@ -137,6 +157,7 @@ export default function CreateInvitationPage() {
         adminKey: finalAdminKey,
         names: payload.names,
         mode: data.mode ?? "supabase",
+        emailSent: Boolean(data.emailSent),
       });
       setSubmitting(false);
     } catch {
@@ -231,10 +252,10 @@ export default function CreateInvitationPage() {
 
             {/* Yönetim Paneli Linki */}
             {createdInfo.adminKey && (
-              <div className="mt-4 rounded-xl border-2 border-amber-300 bg-amber-50/70 p-4">
-                <div className="flex items-start gap-2.5">
+              <div className="mt-5 rounded-2xl border-2 border-[#C9A24D] bg-[#FAF4E6] p-5 shadow-sm">
+                <div className="flex items-start gap-3">
                   <svg
-                    className="mt-0.5 h-5 w-5 shrink-0 text-amber-700"
+                    className="mt-0.5 h-6 w-6 shrink-0 text-[#9A7422]"
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke="currentColor"
@@ -247,27 +268,27 @@ export default function CreateInvitationPage() {
                     />
                   </svg>
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-wider text-amber-900">
-                      Yönetim Paneli Adresiniz
+                    <p className="text-base font-bold text-[#2A1F0D]">
+                      Bu bağlantı yönetim panelinizdir, kaydedin
                     </p>
-                    <p className="mt-1 text-xs font-semibold text-amber-900">
-                      Bu linki kaydedin, panele giriş için gerekli.
-                    </p>
-                    <p className="mt-0.5 text-xs text-amber-800">
-                      Güvenlik nedeniyle bu anahtar veritabanında şifrelenerek
-                      saklanır ve kaybolursa tekrar kurtarılamaz.
+                    <p className="mt-1 text-sm leading-relaxed text-[#4D3D23]">
+                      {createdInfo.emailSent
+                        ? "Aynı bağlantıyı e-posta adresinize de gönderdik. Gelen cevapları buradan takip edebilirsiniz."
+                        : "Gelen cevapları takip etmek için bu bağlantıyı mutlaka kaydedin."}
                     </p>
                   </div>
                 </div>
 
-                <p className="mt-3 break-all rounded-lg border border-amber-200 bg-white px-3 py-2 font-mono text-xs text-[#2A1F0D]">
-                  /panel/{createdInfo.adminKey}
+                <p className="mt-3 break-all rounded-xl border border-[#DFCFA9] bg-white px-3.5 py-3 font-mono text-xs text-[#2A1F0D] sm:text-sm">
+                  {typeof window !== "undefined"
+                    ? `${window.location.origin}/panel/${createdInfo.adminKey}`
+                    : `/panel/${createdInfo.adminKey}`}
                 </p>
 
-                <div className="mt-3 flex flex-wrap gap-2.5">
+                <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
                   <Link
                     href={`/panel/${createdInfo.adminKey}`}
-                    className="inline-flex items-center justify-center rounded-xl bg-[#2A1F0D] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#3F3017]"
+                    className="inline-flex min-h-[48px] flex-1 items-center justify-center rounded-xl bg-[#2A1F0D] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#3F3017]"
                   >
                     Yönetim Paneline Git
                   </Link>
@@ -276,10 +297,10 @@ export default function CreateInvitationPage() {
                     onClick={() =>
                       copyLink(`/panel/${createdInfo.adminKey}`, "panel")
                     }
-                    className="inline-flex items-center justify-center rounded-xl border border-amber-300 bg-white px-4 py-2.5 text-xs font-semibold text-amber-900 transition hover:bg-amber-100/60"
+                    className="inline-flex min-h-[48px] flex-1 items-center justify-center rounded-xl border border-[#C9A24D] bg-white px-5 py-3 text-sm font-semibold text-[#4D3D23] transition hover:bg-[#FCFBF7]"
                   >
                     {copiedType === "panel"
-                      ? "Panel Linki Kopyalandı!"
+                      ? "Panel Linki Kopyalandı ✓"
                       : "Panel Linkini Kopyala"}
                   </button>
                 </div>
@@ -521,6 +542,55 @@ export default function CreateInvitationPage() {
               placeholder="Örn: Bu mutlu günümüzde sizleri de aramızda görmekten mutluluk duyarız."
               className="mt-1.5 w-full resize-none rounded-xl border border-[#DFD2BA] bg-[#FCFBF7] px-3.5 py-2.5 text-sm text-[#231F1A] placeholder:text-[#A99A82] focus:border-[#9A7422] focus:outline-none focus:ring-2 focus:ring-[#9A7422]/20"
             />
+          </div>
+
+          {/* E-posta Adresi */}
+          <div>
+            <label
+              htmlFor="owner-email"
+              className="block text-sm font-medium text-[#3F3424]"
+            >
+              E-posta adresiniz <span className="text-rose-700">*</span>
+            </label>
+            <input
+              id="owner-email"
+              type="email"
+              required
+              autoComplete="email"
+              value={ownerEmail}
+              onChange={(e) => setOwnerEmail(e.target.value)}
+              placeholder="ornek@eposta.com"
+              className="mt-1.5 w-full rounded-xl border border-[#DFD2BA] bg-[#FCFBF7] px-3.5 py-2.5 text-sm text-[#231F1A] placeholder:text-[#A99A82] focus:border-[#9A7422] focus:outline-none focus:ring-2 focus:ring-[#9A7422]/20"
+            />
+            <p className="mt-1 text-xs text-[#6B5E4B]">
+              Panel bağlantınızı bu adrese göndereceğiz.
+            </p>
+          </div>
+
+          {/* KVKK Aydınlatma Metni Onayı */}
+          <div>
+            <label className="flex cursor-pointer items-start gap-2.5 text-left">
+              <input
+                type="checkbox"
+                checked={kvkkAccepted}
+                onChange={(e) => setKvkkAccepted(e.target.checked)}
+                required
+                className="mt-0.5 h-4 w-4 shrink-0 rounded border-[#C9A24D] accent-[#9A7422]"
+              />
+              <span className="text-xs leading-relaxed text-[#5F5341]">
+                <Link
+                  href="/kvkk"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-[#9A7422] underline underline-offset-2 hover:text-[#7C5A10]"
+                >
+                  KVKK aydınlatma metnini
+                </Link>{" "}
+                okudum ve kişisel verilerimin yalnızca davetiye yönetimi
+                amacıyla işlenmesini onaylıyorum.{" "}
+                <span className="text-[#8A7B64]">(Yer tutucu metin)</span>
+              </span>
+            </label>
           </div>
 
           {error && (

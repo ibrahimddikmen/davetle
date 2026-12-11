@@ -2,6 +2,19 @@ import { InvitationData } from "@/types/invitation";
 
 export const MOCK_INVITATIONS: InvitationData[] = [
   {
+    slug: "ipek-ve-kaan",
+    eventType: "dugun",
+    templateId: "kelebek-bahcesi",
+    names: "İpek & Kaan",
+    date: "2027-06-19",
+    time: "19:30",
+    venueName: "Sait Halim Paşa Yalısı Bahçesi, Sarıyer / İstanbul",
+    mapsUrl: "https://maps.google.com/?q=Sait+Halim+Pasa+Yalisi+Sariyer+Istanbul",
+    message:
+      "Gece bahçesinin büyüsünde, kelebeklerin kanat çırpışları eşliğinde bir ömre evet derken siz değerli sevdiklerimizi aramızda görmekten büyük mutluluk duyarız.",
+    createdAt: "2026-12-11T10:00:00Z",
+  },
+  {
     slug: "hakan-ve-leyla",
     eventType: "dugun",
     templateId: "envelope-opening",

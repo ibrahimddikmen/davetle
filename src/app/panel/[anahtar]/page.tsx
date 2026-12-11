@@ -31,19 +31,40 @@ async function PanelContent({
   );
 }
 
+function PanelLoadingSkeleton() {
+  return (
+    <div
+      className="min-h-screen bg-[#FCFBF7] px-4 py-6 sm:px-6 sm:py-10"
+      role="status"
+      aria-label="Davetiyeniz yükleniyor"
+    >
+      <div className="mx-auto max-w-3xl space-y-5">
+        <div className="flex items-center justify-center gap-2.5 py-2 text-sm font-medium text-[#5C4B2E]">
+          <span
+            className="h-5 w-5 animate-spin rounded-full border-2 border-[#C9A24D] border-t-transparent"
+            aria-hidden="true"
+          />
+          <span>Davetiye bilgileriniz yükleniyor...</span>
+        </div>
+        <div className="h-44 animate-pulse rounded-2xl border border-[#E6DAC2] bg-white p-6" />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="h-24 animate-pulse rounded-2xl border border-[#E6DAC2] bg-white" />
+          <div className="h-24 animate-pulse rounded-2xl border border-[#E6DAC2] bg-white" />
+          <div className="h-24 animate-pulse rounded-2xl border border-[#E6DAC2] bg-white" />
+        </div>
+        <div className="h-64 animate-pulse rounded-2xl border border-[#E6DAC2] bg-white" />
+      </div>
+    </div>
+  );
+}
+
 export default function PanelPage({
   params,
 }: {
   params: Promise<{ anahtar: string }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center bg-[#FCFBF7] px-4">
-          <p className="text-sm text-[#6B5E4B]">Yönetim paneli yükleniyor...</p>
-        </div>
-      }
-    >
+    <Suspense fallback={<PanelLoadingSkeleton />}>
       <PanelContent params={params} />
     </Suspense>
   );

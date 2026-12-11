@@ -7,6 +7,7 @@ export type EventType =
   | "diger";
 
 export type TemplateId =
+  | "kelebek-bahcesi"
   | "envelope-opening"
   | "classic-gold-wedding"
   | "modern-minimal"
@@ -26,7 +27,13 @@ export interface InvitationData {
   venueName: string;
   mapsUrl: string;
   message: string;
+  musicUrl?: string;
   createdAt?: string;
+}
+
+export interface CreateInvitationInput extends InvitationData {
+  ownerEmail: string;
+  kvkkAccepted: boolean;
 }
 
 export interface RsvpSubmission {
