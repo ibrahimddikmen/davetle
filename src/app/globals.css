@@ -295,6 +295,28 @@ body {
   }
 }
 
+@keyframes kbMobileOpenCard {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.975);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes kbMobileOpenGlow {
+  0% {
+    opacity: 0.72;
+    transform: scale(0.96);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+}
+
 .kb-wing-left,
 .kb-wing-right {
   transform-origin: 32px 32px;
@@ -317,12 +339,24 @@ body {
   animation: kbPulseIcon 2s ease-in-out infinite;
 }
 
+@media (max-width: 767px) {
+  .kb-mobile-open-enter {
+    animation: kbMobileOpenCard 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .kb-mobile-open-glow {
+    animation: kbMobileOpenGlow 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .kb-wing-left,
   .kb-wing-right,
   .kb-petal-fall,
   .kb-sparkle-burst,
-  .kb-pulse-icon {
+  .kb-pulse-icon,
+  .kb-mobile-open-enter,
+  .kb-mobile-open-glow {
     animation: none !important;
   }
 }

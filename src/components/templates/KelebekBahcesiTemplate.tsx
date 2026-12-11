@@ -578,6 +578,7 @@ export default function KelebekBahcesiTemplate({
 
   const [isOpened, setIsOpened] = useState(false);
   const [isOpeningBurst, setIsOpeningBurst] = useState(false);
+  const [showMobileOpenGlow, setShowMobileOpenGlow] = useState(false);
   const [celebratingRsvp, setCelebratingRsvp] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const contentTopRef = useRef<HTMLElement | null>(null);
@@ -601,9 +602,11 @@ export default function KelebekBahcesiTemplate({
     setIsOpeningBurst(true);
     window.setTimeout(() => {
       setIsOpened(true);
+      setShowMobileOpenGlow(true);
     }, 340);
     window.setTimeout(() => {
       setIsOpeningBurst(false);
+      setShowMobileOpenGlow(false);
     }, 1050);
   }
 
@@ -638,7 +641,7 @@ export default function KelebekBahcesiTemplate({
               type="button"
               onClick={handleOpenCard}
               aria-label={`${invitation.names} davetiyesini açmak için dokunun`}
-              className={`group relative block w-full cursor-pointer overflow-hidden rounded-[28px] border border-[#E5C26F]/45 bg-gradient-to-b from-[#082229]/95 via-[#071B26]/95 to-[#0B1A30]/95 px-7 py-12 text-center shadow-[0_30px_70px_-20px_rgba(0,0,0,0.85)] backdrop-blur-md transition-[opacity,transform] duration-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4D688] focus-visible:ring-offset-4 focus-visible:ring-offset-[#041315] ${
+              className={`group relative block w-full touch-manipulation cursor-pointer overflow-hidden rounded-[28px] border border-[#E5C26F]/45 bg-gradient-to-b from-[#082229]/95 via-[#071B26]/95 to-[#0B1A30]/95 px-7 py-12 text-center shadow-[0_30px_70px_-20px_rgba(0,0,0,0.85)] backdrop-blur-md transition-[opacity,transform] duration-500 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4D688] focus-visible:ring-offset-4 focus-visible:ring-offset-[#041315] ${
                 isOpeningBurst ? "scale-[1.03] opacity-0" : "scale-100 opacity-100"
               }`}
             >
@@ -711,10 +714,19 @@ export default function KelebekBahcesiTemplate({
       )}
 
       {/* Açıldıktan sonra görünen mobil öncelikli dar sütun davetiye akışı */}
+      {isOpened && showMobileOpenGlow && !reducedMotion && (
+        <div
+          aria-hidden="true"
+          className="kb-mobile-open-glow pointer-events-none fixed inset-0 z-30 bg-[radial-gradient(circle_at_center,rgba(244,214,136,0.22)_0%,rgba(6,24,34,0.45)_45%,transparent_75%)] md:hidden"
+        />
+      )}
+
       {isOpened && (
         <main
           ref={contentTopRef}
-          className="relative z-10 mx-auto w-full max-w-[430px] px-4 pb-16 pt-8 sm:px-5 sm:pt-12"
+          className={`relative z-10 mx-auto w-full max-w-[430px] px-4 pb-16 pt-8 sm:px-5 sm:pt-12 ${
+            reducedMotion ? "" : "kb-mobile-open-enter"
+          }`}
         >
           {/* 2. İsimler Bölümü */}
           <section

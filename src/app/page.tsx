@@ -44,16 +44,22 @@ export default function HomePage() {
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3 sm:px-6">
           <BrandLogo />
 
-          <nav className="flex items-center gap-3 sm:gap-5">
+          <nav className="flex flex-wrap items-center justify-end gap-2 sm:gap-4">
             <Link
               href={`/${DEFAULT_DEMO_SLUG}`}
-              className="text-sm font-medium text-[#5C4B2E] transition hover:text-[#9A7422]"
+              className="whitespace-nowrap text-xs font-medium text-[#5C4B2E] transition hover:text-[#9A7422] sm:text-sm"
             >
               Örnek Davetiye
             </Link>
             <Link
+              href="/panel-giris"
+              className="whitespace-nowrap rounded-full border border-[#D8C7A4] bg-white px-3 py-1.5 text-xs font-medium text-[#4D3D23] transition hover:bg-[#FAF4E6] sm:px-4 sm:py-2 sm:text-sm"
+            >
+              Yönetim Paneli
+            </Link>
+            <Link
               href="/olustur"
-              className="rounded-full bg-[#9A7422] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#826018]"
+              className="whitespace-nowrap rounded-full bg-[#9A7422] px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#826018] sm:px-4 sm:py-2 sm:text-sm"
             >
               Davetiye Oluştur
             </Link>
