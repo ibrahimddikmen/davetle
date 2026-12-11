@@ -7,6 +7,7 @@ export type EventType =
   | "diger";
 
 export type TemplateId =
+  | "sabah-cigi"
   | "kelebek-bahcesi"
   | "envelope-opening"
   | "classic-gold-wedding"

@@ -2,6 +2,19 @@ import { InvitationData } from "@/types/invitation";
 
 export const MOCK_INVITATIONS: InvitationData[] = [
   {
+    slug: "defne-ve-mert",
+    eventType: "dugun",
+    templateId: "sabah-cigi",
+    names: "Defne & Mert",
+    date: "2027-05-22",
+    time: "14:00",
+    venueName: "Khedive's Palace (Hidiv Kasrı) Bahçesi, Beykoz / İstanbul",
+    mapsUrl: "https://maps.google.com/?q=Hidiv+Kasri+Beykoz+Istanbul",
+    message:
+      "Baharın en duru sabahında, gün ışığı ve zeytin dalları eşliğinde yeni hayatımıza adım atarken siz değerli sevdiklerimizi aramızda görmekten mutluluk duyarız.",
+    createdAt: "2026-12-11T11:00:00Z",
+  },
+  {
     slug: "ipek-ve-kaan",
     eventType: "dugun",
     templateId: "kelebek-bahcesi",

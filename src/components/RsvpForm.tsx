@@ -12,7 +12,8 @@ export type RsvpTheme =
   | "shimmer"
   | "starry"
   | "envelope"
-  | "kelebek-bahcesi";
+  | "kelebek-bahcesi"
+  | "sabah-cigi";
 
 interface RsvpThemeStyles {
   card: string;
@@ -189,6 +190,26 @@ const THEME_STYLES: Record<RsvpTheme, RsvpThemeStyles> = {
       "border-[#E5C26F]/45 text-[#EED082] hover:bg-[#E5C26F]/15",
     successIconBg: "bg-[#E5C26F]/18 text-[#F2D384]",
     mutedText: "text-[#CBD7DC]",
+  },
+  "sabah-cigi": {
+    card: "border-[#C5A880]/45 bg-white/95 text-[#2C2C2C] shadow-[0_14px_40px_-24px_rgba(44,44,44,0.16)] backdrop-blur-sm",
+    eyebrow: "text-[#7A8B76]",
+    heading: "text-[#2C2C2C]",
+    label: "text-[#4A4A4A]",
+    input:
+      "border-[#C5A880]/40 bg-[#FAF9F6] text-[#2C2C2C] placeholder:text-[#9A968E] focus:border-[#7A8B76] focus:ring-[#7A8B76]/20",
+    attendingActive:
+      "border-[#7A8B76] bg-[#7A8B76] text-white shadow-sm font-medium",
+    decliningActive:
+      "border-[#8F897F] bg-[#8F897F] text-white shadow-sm",
+    inactiveButton:
+      "border-[#C5A880]/40 bg-[#FAF9F6] text-[#2C2C2C] hover:border-[#C5A880]",
+    submitButton:
+      "bg-[#7A8B76] text-white hover:bg-[#687864] font-medium",
+    resetButton:
+      "border-[#C5A880]/60 text-[#7A6340] hover:bg-[#F3EFEA]",
+    successIconBg: "bg-[#7A8B76]/12 text-[#7A8B76]",
+    mutedText: "text-[#57544F]",
   },
 };
 

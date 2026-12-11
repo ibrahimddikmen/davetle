@@ -6,6 +6,7 @@ import EnvelopeOpeningTemplate from "./EnvelopeOpeningTemplate";
 import HennaRoyalBordoTemplate from "./HennaRoyalBordoTemplate";
 import KelebekBahcesiTemplate from "./KelebekBahcesiTemplate";
 import ModernMinimalTemplate from "./ModernMinimalTemplate";
+import SabahCigiTemplate from "./SabahCigiTemplate";
 import StarryNightTemplate from "./StarryNightTemplate";
 import type { InvitationData, TemplateId } from "@/types/invitation";
 
@@ -20,6 +21,16 @@ export interface TemplateMetadata {
 }
 
 export const TEMPLATE_OPTIONS: TemplateMetadata[] = [
+  {
+    id: "sabah-cigi",
+    name: "Sabah Çiği",
+    description:
+      "Porselen beyazı zemin, gün ışığı hüzmeleri, adaçayı dalları ve balmumu mühürlü bahar sabahı teması (düğün, nişan, söz ve yıl dönümü için).",
+    tier: "Premium",
+    effectTag: "Bahar Sabahı & Mühür",
+    swatchColor: "#7A8B76",
+    demoSlug: "defne-ve-mert",
+  },
   {
     id: "kelebek-bahcesi",
     name: "Kelebek Bahçesi",
@@ -122,6 +133,8 @@ export function InvitationRenderer({
   invitation: InvitationData;
 }) {
   switch (invitation.templateId) {
+    case "sabah-cigi":
+      return <SabahCigiTemplate invitation={invitation} />;
     case "kelebek-bahcesi":
       return <KelebekBahcesiTemplate invitation={invitation} />;
     case "envelope-opening":
