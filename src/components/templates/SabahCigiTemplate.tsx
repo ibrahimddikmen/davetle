@@ -575,13 +575,19 @@ export default function SabahCigiTemplate({
   const [showPetalShower, setShowPetalShower] = useState(false);
   const [rsvpThankYouMessage, setRsvpThankYouMessage] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
+  const openTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     const sync = () => setReducedMotion(mq.matches);
     sync();
     mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
+    return () => {
+      mq.removeEventListener("change", sync);
+      if (openTimerRef.current !== null) {
+        window.clearTimeout(openTimerRef.current);
+      }
+    };
   }, []);
 
   function handleOpenSeal() {
@@ -593,9 +599,9 @@ export default function SabahCigiTemplate({
     }
 
     setIsOpeningAnim(true);
-    window.setTimeout(() => {
+    openTimerRef.current = window.setTimeout(() => {
       setIsOpened(true);
-    }, 520);
+    }, 1080);
   }
 
   function handleRsvpSubmitted(attending: boolean) {
@@ -611,7 +617,9 @@ export default function SabahCigiTemplate({
 
   return (
     <div
-      className={`${cormorantGaramond.variable} ${lato.variable} sc-body relative min-h-screen overflow-x-clip bg-gradient-to-b from-[#FAF9F6] via-[#F7F4EF] to-[#F3EFEA] text-[#2C2C2C]`}
+      className={`${cormorantGaramond.variable} ${lato.variable} sc-body relative overflow-x-clip bg-gradient-to-b from-[#FAF9F6] via-[#F7F4EF] to-[#F3EFEA] text-[#2C2C2C] ${
+        !isOpened ? "h-[100dvh] overflow-y-hidden" : "min-h-screen"
+      }`}
     >
       <style jsx global>{`
         .sc-display {
@@ -686,32 +694,37 @@ export default function SabahCigiTemplate({
       {/* Katılıyorum sonrası çiçek yaprağı yağmuru */}
       <RsvpPetalShower active={showPetalShower} />
 
-      {/* 1. Açılış Ekranı (Tam ekran, dikey şampanya kurdele + balmumu mühür) */}
+      {/* 1. Açılış Ekranı (Ortadan iki yana açılan zarf kanatları + balmumu mühür) */}
       {!isOpened && (
         <section
           aria-label="Davetiye Açılış Ekranı"
-          className="relative z-20 flex min-h-[100dvh] w-full flex-col items-center justify-center overflow-hidden px-5 py-10"
+          className={`fixed inset-0 z-20 flex min-h-[100dvh] w-full flex-col items-center justify-center overflow-hidden px-5 py-10 ${
+            isOpeningAnim ? "pointer-events-none" : ""
+          }`}
         >
-          {/* Dikey şampanya kurdele çizgisi (dokununca iki yana ayrılır) */}
+          {/* Sol zarf kanadı (mühre basılınca ekranın soluna kayar) */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 left-1/2 flex -translate-x-1/2 items-stretch"
+            className={`pointer-events-none absolute inset-y-0 left-0 w-1/2 transform-gpu bg-gradient-to-br from-[#FAF9F6] via-[#F7F4EF] to-[#EFE8DC] shadow-[10px_0_30px_-10px_rgba(143,115,75,0.22)] transition-transform duration-[950ms] delay-100 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              isOpeningAnim ? "-translate-x-full" : "translate-x-0"
+            }`}
           >
-            <span
-              className={`block h-full w-px bg-gradient-to-b from-transparent via-[#C5A880]/75 to-transparent transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                isOpeningAnim ? "-translate-x-16 opacity-0" : "translate-x-0 opacity-100"
-              }`}
-            />
-            <span
-              className={`ml-[1px] block h-full w-px bg-gradient-to-b from-transparent via-[#E5D3B3]/80 to-transparent transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                isOpeningAnim ? "translate-x-16 opacity-0" : "translate-x-0 opacity-100"
-              }`}
-            />
+            <span className="absolute inset-y-0 right-0 block w-px bg-gradient-to-b from-transparent via-[#C5A880]/75 to-transparent" />
+          </div>
+
+          {/* Sağ zarf kanadı (mühre basılınca ekranın sağına kayar) */}
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-y-0 right-0 w-1/2 transform-gpu bg-gradient-to-bl from-[#FAF9F6] via-[#F7F4EF] to-[#EFE8DC] shadow-[-10px_0_30px_-10px_rgba(143,115,75,0.22)] transition-transform duration-[950ms] delay-100 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              isOpeningAnim ? "translate-x-full" : "translate-x-0"
+            }`}
+          >
+            <span className="absolute inset-y-0 left-0 block w-px bg-gradient-to-b from-transparent via-[#E5D3B3]/85 to-transparent" />
           </div>
 
           <div className="relative z-10 mx-auto flex w-full max-w-[390px] flex-col items-center text-center">
             <p
-              className={`mb-8 text-[11px] font-bold uppercase tracking-[0.26em] text-[#7A8B76] transition-opacity duration-400 ${
+              className={`mb-8 text-[11px] font-bold uppercase tracking-[0.26em] text-[#7A8B76] transition-opacity duration-300 ${
                 isOpeningAnim ? "opacity-0" : "opacity-100"
               }`}
             >
@@ -722,9 +735,9 @@ export default function SabahCigiTemplate({
               type="button"
               onClick={handleOpenSeal}
               aria-label={`${invitation.names} davetiyesini açmak için balmumu mühre dokunun`}
-              className={`group relative flex flex-col items-center rounded-full p-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A8B76] focus-visible:ring-offset-4 focus-visible:ring-offset-[#FAF9F6] transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              className={`group relative flex flex-col items-center rounded-full p-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A8B76] focus-visible:ring-offset-4 focus-visible:ring-offset-[#FAF9F6] transition-[transform,opacity] duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                 isOpeningAnim
-                  ? "scale-125 opacity-0"
+                  ? "scale-110 opacity-0"
                   : "scale-100 opacity-100 hover:scale-[1.03] active:scale-[0.97]"
               }`}
             >
@@ -739,7 +752,7 @@ export default function SabahCigiTemplate({
             </button>
 
             <p
-              className={`mt-7 text-xs tracking-[0.14em] text-[#57544F] transition-opacity duration-400 ${
+              className={`mt-7 text-xs tracking-[0.14em] text-[#57544F] transition-opacity duration-300 ${
                 isOpeningAnim ? "opacity-0" : "opacity-100"
               }`}
             >
@@ -750,8 +763,12 @@ export default function SabahCigiTemplate({
       )}
 
       {/* Davetiye İçeriği (390px mobil öncelikli dar sütun) */}
-      {isOpened && (
-        <main className="relative z-10 mx-auto w-full max-w-[390px] px-4 pb-16 pt-12">
+      <main
+        aria-hidden={!isOpened}
+        className={`relative z-10 mx-auto w-full max-w-[390px] px-4 pb-16 pt-12 ${
+          !isOpened ? "pointer-events-none select-none" : ""
+        }`}
+      >
           {/* 2. İsimler Bölümü */}
           <section
             aria-label="Çift İsimleri ve Davet Mesajı"
@@ -767,14 +784,14 @@ export default function SabahCigiTemplate({
             <div className="mt-6">
               <CoupleNamesDisplay
                 names={invitation.names}
-                active={isOpened}
+                active={isOpened || isOpeningAnim}
                 reducedMotion={reducedMotion}
               />
             </div>
 
             <div className="my-5 flex justify-center">
               <OliveBranchAnimatedDivider
-                active={isOpened}
+                active={isOpened || isOpeningAnim}
                 reducedMotion={reducedMotion}
                 className="h-9 w-60"
               />
@@ -912,7 +929,6 @@ export default function SabahCigiTemplate({
             </footer>
           </DewReveal>
         </main>
-      )}
     </div>
   );
 }
